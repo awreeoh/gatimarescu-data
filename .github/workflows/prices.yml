@@ -1,0 +1,85 @@
+# Daily price refresh. For each chain, asks Monitorul Prețurilor for every price its stores reported
+# (scripts/refresh-prices.mjs), then publishes offers-<chain>.json and meta.json to the `data` branch.
+# The app downloads those files from https://raw.githubusercontent.com/awreeoh/gatimarescu-data/data/
+#
+# It does not depend on any personal machine. It runs on a schedule only when the repository is public
+# (a full run is several hours of runner time per day, more than the free minutes of a private repo);
+# in a private repository start it by hand with "Run workflow".
+name: Daily prices
+on:
+  schedule:
+    - cron: '30 3 * * *' # 05:30 Romania time; the chains finish reporting overnight
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Time budget per chain (minutes)
+        default: '300'
+
+permissions:
+  contents: write
+
+env:
+  STORES_JSON: data/stores.json
+
+concurrency:
+  group: prices
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        chain: [lidl, kaufland, penny, carrefour, auchan, mega, profi]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Refresh ${{ matrix.chain }}
+        env:
+          NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/scripts/certs/sectigo-dv-r36.pem
+          CHAIN: ${{ matrix.chain }}
+          OUT: dist
+          PARALLEL: '5'
+          MINUTES: ${{ inputs.minutes || '300' }}
+        run: |
+          # Learn which products the chain reports (a few minutes), then read every store's prices for them.
+          DISCOVER=1 node scripts/refresh-prices.mjs
+          node scripts/refresh-prices.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offers-${{ matrix.chain }}
+          path: dist/offers-${{ matrix.chain }}.json
+          if-no-files-found: error
+          retention-days: 2
+
+  publish:
+    needs: refresh
+    if: ${{ !cancelled() && needs.refresh.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: new
+          pattern: offers-*
+          merge-multiple: true
+      - name: Publish to the data branch
+        run: |
+          set -e
+          rm -rf site && mkdir site
+          if git fetch -q origin data 2>/dev/null; then git archive FETCH_HEAD | tar -x -C site; fi
+          # Drop mismatched names, unsized packs, misplaced stores and impossible prices (compares all chains).
+          node scripts/clean-offers.mjs new/offers-*.json
+          node scripts/publish-prices.mjs new site
+          cd site
+          git init -q -b data .
+          git config user.name "prices-bot"
+          git config user.email "prices-bot@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Prices $(date -u +%F)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data:data
