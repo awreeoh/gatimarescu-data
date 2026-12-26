@@ -2,7 +2,7 @@
 // A chain's old file is kept when its new one is missing, incomplete, or has far fewer stores than the
 // old one, so a half-finished run never makes prices disappear. Writes meta.json with each file's date.
 // Usage: node scripts/publish-prices.mjs <new-dir> <site-dir>
-import { readFile, readdir, writeFile, copyFile, mkdir } from 'node:fs/promises';
+import { readFile, readdir, writeFile, copyFile, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const [newDir, siteDir] = process.argv.slice(2);
@@ -61,6 +61,6 @@ for (const c of CHAINS) {
   meta.brandIndex = { products: entries.length, chains: CHAINS };
   console.log(`brands-index: ${entries.length} products`);
 }
-// Name-only catalog of kinds the price source does not hold (no prices), kept in the repository on main.
-try { await copyFile('catalog/extras.json', join(siteDir, 'extras.json')); } catch { console.warn('no catalog/extras.json'); }
+// extras.json (a name-only catalog of toiletries) was dropped: the app has its own list. Remove an old copy.
+await rm(join(siteDir, 'extras.json'), { force: true });
 await writeFile(join(siteDir, 'meta.json'), JSON.stringify(meta, null, 1) + '\n');

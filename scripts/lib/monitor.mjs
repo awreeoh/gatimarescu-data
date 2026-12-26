@@ -266,7 +266,10 @@ export function parseBrandRows(xml, catalog, brandOf) {
       const own = tag(p.replace(cp, ''), 'Name').replace(/&amp;/g, '&') || cpName;
       const field = tag(p, 'Brand').replace(/&amp;/g, '&');
       const found = brandOf(`${own} ${cpName}`);
-      const brand = found?.brand ?? (field && field.length >= 2 ? field.replace(/\b(\w)(\w*)/g, (_, a, b) => a.toUpperCase() + b.toLowerCase()) : '');
+      // The feed's brand field is sometimes the catalog product's brand, not the product's (Birra Moretti under "Nestle"):
+      // it is only trusted when the name says it too. A brand found in the name always wins.
+      const inName = field.length >= 3 && norm(`${own} ${cpName}`).replace(/[^a-z0-9]+/g, ' ').includes(norm(field).replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 6));
+      const brand = found?.brand ?? (inName ? field.replace(/\b(\w)(\w*)/g, (_, a, b) => a.toUpperCase() + b.toLowerCase()) : '');
       if (!brand) continue;
       const catName = tag(blocks(cp, 'Prodcateg')[0] ?? '', 'Name');
       const group = GROUP_FIX(catName || found?.group || 'Altele');

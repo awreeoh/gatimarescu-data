@@ -12,7 +12,6 @@ Published every day to the **`data` branch** (one commit, history replaced each 
 | --- | --- |
 | `offers-<chain>.json` | prices per store, compact layout v3 (see `scripts/refresh-prices.mjs`) |
 | `brands-<chain>.json`, `brands-index.json` | brand products (Tuborg, Milbona, Coca-Cola…) with each store's price, and one search index; layout below |
-| `extras.json` | names only, no prices: toiletries, pet food… from open data (ODbL), with its credit |
 | `meta.json` | when each chain file was made and the days its prices cover |
 | `recipes/` | the app's recipes, copied from `recipes/` on `main`; sources and credits in `recipes/RECIPES.md` |
 
@@ -31,9 +30,7 @@ The brand is the feed's brand field, or a brand found in the product name (`scri
 `brands-index.json`: one search index over all chains: `products` = `[productId, nameIdx, brandIdx, groupIdx, size, unit, chainBits, everydayIdx]`
 (bit i of chainBits = `chains[i]` reports it).
 
-`extras.json` (from `catalog/extras.json`): names, brands, pack sizes and barcodes of everyday products the price source does not hold
-(toiletries, pet food), **without prices**, from Open Beauty Facts, Open Products Facts and Open Pet Food Facts (ODbL 1.0). The file carries
-its own credit and licence note. `catalog/everyday.json` lists the app's everyday products used to fill `everyday`.
+`catalog/everyday.json` lists the app's everyday products used to fill `everyday`.
 
 ## How it is made
 
