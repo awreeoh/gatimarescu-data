@@ -79,11 +79,14 @@ export function sharesWord(a, b) {
   return false;
 }
 
+let CATALOG = null;
 // Catalog products that match an ingredient rule: Map(productId -> ingredient ids).
 export async function loadCandidates(fetchText) {
   const listXml = await fetchText('categories.xml', `${BASE}/GetProductCategoriesNetwork`);
   const allCats = blocks(listXml, 'CatalogProductCategory').map((b) => tag(b, 'Id')).filter((id) => id && !NON_FOOD_CATS.has(id));
-  const cats = [...new Set([...Object.values(RULES).flatMap((r) => (r.cats === 'auto' ? allCats : r.cats))])];
+  const everyCat = blocks(listXml, 'CatalogProductCategory').map((b) => tag(b, 'Id')).filter(Boolean);
+  // The whole catalog is read (drinks and household too, for the brand files); the ingredient rules still look in food categories only.
+  const cats = [...new Set([...everyCat, ...Object.values(RULES).flatMap((r) => (r.cats === 'auto' ? allCats : r.cats))])];
   const catalog = new Map();
   for (const c of cats) {
     const xml = await fetchText(`cat-${c}.xml`, `${BASE}/GetCatalogProductsByNameNetwork?CSVcategids=${c}`);
@@ -92,10 +95,12 @@ export async function loadCandidates(fetchText) {
       if (id && !catalog.has(id)) catalog.set(id, { name: tag(b, 'Name'), cat: c });
     }
   }
+  CATALOG = catalog;
   const wanted = new Map();
   for (const [ing, r] of Object.entries(RULES)) {
     for (const [id, p] of catalog) {
       if (r.cats !== 'auto' && !r.cats.includes(p.cat)) continue;
+      if (r.cats === 'auto' && NON_FOOD_CATS.has(p.cat)) continue;
       const nm = norm(p.name);
       if (!r.inc.test(nm) || r.exc.test(nm)) continue;
       wanted.set(id, [...(wanted.get(id) ?? []), ing]);
@@ -201,4 +206,91 @@ export function misplaced(towns, storeName, lat, lon, chain) {
   for (let i = 0; i + 1 < toks.length; i++) if (towns.has(`${toks[i]} ${toks[i + 1]}`)) words.push(`${toks[i]} ${toks[i + 1]}`);
   if (!words.length) return false;
   return !words.some((w) => kmBetween(towns.get(w), [lat, lon]) <= 15);
+}
+
+// Every catalog product read by loadCandidates: Map(productId -> { name, cat }).
+export function loadBrandCandidates() {
+  return CATALOG ?? new Map();
+}
+
+// "0.33l", "6x0.5l", "5+1 0.33l", "500 g" -> { size, unit } with unit 1 = grams, 2 = millilitres; null when none.
+export function packSize(text) {
+  const n = norm(text).replace(/(\d),(\d)/g, '$1.$2');
+  // "6x0.33l" is 6 packs; "5+1 0.33l" and "7 + 1/0.33 l" are 6 and 8 (one free).
+  const plus = n.match(/(\d+)\s*\+\s*(\d+)\s*(?:x|\/)?\s*(\d+(?:\.\d+)?)\s*(kg|g|gr|l|ltr|ml|cl)\b/);
+  const multi = plus ? [plus[0], Number(plus[1]) + Number(plus[2]), plus[3], plus[4]] : n.match(/(\d+)\s*x\s*(\d+(?:\.\d+)?)\s*(kg|g|gr|l|ltr|ml|cl)\b/);
+  const one = n.match(/(\d+(?:\.\d+)?)\s*(kg|g|gr|l|ltr|ml|cl)(?=[^a-z]|$)/);
+  const m = multi ?? one;
+  if (!m) return null;
+  const v = Number(m[multi ? 2 : 1]) * (multi ? Number(m[1]) : 1), u = m[multi ? 3 : 2];
+  const out = u === 'kg' ? [v * 1000, 1] : u === 'g' || u === 'gr' ? [v, 1] : u === 'l' || u === 'ltr' ? [v * 1000, 2] : u === 'ml' ? [v, 2] : [v * 10, 2];
+  return out[0] > 0 ? { size: Math.round(out[0]), unit: out[1] } : null;
+}
+
+const GROUP_NAMES = {
+  'alimente de baza': 'Alimente de bază', 'alimente si bauturi pentru bebelusi': 'Alimente și băuturi pentru bebeluși', 'aluaturi': 'Aluaturi', 'apa carbogazoasa': 'Apă carbogazoasă',
+  'apa plata': 'Apă plată', 'banane': 'Banane', 'bauturi alcoolice': 'Băuturi alcoolice', 'bauturi nealcoolice': 'Băuturi nealcoolice', 'bere': 'Bere', 'branzeturi': 'Brânzeturi',
+  'cafea': 'Cafea', 'cafea, ceai': 'Cafea și ceai', 'carne': 'Carne', 'carne congelata': 'Carne congelată', 'carne procesata': 'Carne procesată', 'carne proapspata': 'Carne proaspătă',
+  'carnati': 'Cârnați', 'cartofi': 'Cartofi', 'ceai': 'Ceai', 'cereale': 'Cereale', 'ciocolata tablete': 'Ciocolată', 'citrice': 'Citrice', 'cofetarie, desert, dulciuri': 'Cofetărie și dulciuri',
+  'condimente, conservanti': 'Condimente', 'congelate': 'Congelate', 'conserve': 'Conserve', 'crenwursti': 'Crenvurști', 'dezinfectanti': 'Dezinfectanți', 'faina': 'Făină', 'floarea soarelui': 'Floarea soarelui',
+  'frisca': 'Frișcă', 'fructe': 'Fructe', 'fructe de mare': 'Fructe de mare', 'gatita': 'Mâncare gătită', 'guma de mestecat': 'Gumă de mestecat', 'iaurturi': 'Iaurturi', 'inghetata': 'Înghețată',
+  'lactate': 'Lactate', 'lapte': 'Lapte', 'lapte praf': 'Lapte praf', 'legume': 'Legume', 'malai': 'Mălai', 'mancare gatita, semipreparata': 'Mâncare gătită', 'manusi': 'Mănuși', 'masti': 'Măști',
+  'masti, manusi, dezinfectanti': 'Măști, mănuși, dezinfectanți', 'maslinele': 'Măsline', 'masline': 'Măsline', 'mere': 'Mere', 'mezeluri': 'Mezeluri', 'muraturi': 'Murături', 'orez': 'Orez',
+  'oua': 'Ouă', 'oua de gaina': 'Ouă', 'paine': 'Pâine', 'paine ambalata': 'Pâine ambalată', 'paine proaspata alba franzela': 'Pâine proaspătă', 'panificatie': 'Panificație', 'parizer': 'Parizer',
+  'pasare': 'Pasăre', 'paste': 'Paste', 'pateuri/pate ficat': 'Pateuri', 'patiserie': 'Patiserie', 'pere': 'Pere', 'peste': 'Pește', 'peste/fructe de mare': 'Pește și fructe de mare', 'porc': 'Porc',
+  'proaspete': 'Proaspete', 'rosii': 'Roșii', 'salamuri': 'Salamuri', 'semipreparata': 'Semipreparate', 'semipreparate congelate': 'Semipreparate congelate', 'smantana': 'Smântână',
+  'snacks': 'Snacksuri', 'sosuri/prod tartinabile': 'Sosuri și produse tartinabile', 'strugur': 'Struguri', 'struguri': 'Struguri', 'sucuri': 'Sucuri', 'ulei': 'Ulei', 'unt': 'Unt',
+  'vegetale': 'Legume', 'vin': 'Vin', 'vita': 'Vită', 'zahar': 'Zahăr', 'altele': 'Altele', 'altele (fructe cong, fructe/nuci)': 'Fructe congelate și nuci', 'manusi, masti': 'Mănuși și măști',
+};
+const GROUP_FIX = (s) => { const k = norm(s).replace(/\s*-\s*altele$/, ''); return GROUP_NAMES[k] ?? k.replace(/\b(\w)(\w*)/g, (_, a, b) => a.toUpperCase() + b); };
+
+// Price rows of products that have a brand, from one GetStoresForProductsByLatLon answer, as reported
+// (no medians). Brand: the feed's Brand field, else a brand from scripts/brands.mjs found in the shop's own
+// product name or the catalog name. Name, pack size and price are the shop's own product, not the catalog's.
+export function parseBrandRows(xml, catalog, brandOf) {
+  const rows = [];
+  for (const st of blocks(xml, 'RetailStore')) {
+    const head = st.split('<Products>')[0];
+    const store = {
+      id: tag(head, 'Id'), name: tag(head, 'Name'), address: tag(head, 'Addrstring'),
+      lat: Number(tag(head, 'Lat')) || null, lon: Number(tag(head, 'Lon')) || null,
+    };
+    for (const p of blocks(st, 'Product')) {
+      const chain = NETWORKS[tag(p, 'Networkid')];
+      const price = Number(tag(p, 'Price'));
+      const date = tag(p, 'Pricedate');
+      if (!chain || !price || !date) continue;
+      const cp = blocks(p, 'Catprod')[0] ?? '';
+      const id = tag(cp, 'Id');
+      const cpName = tag(cp, 'Name').replace(/&amp;/g, '&');
+      const own = tag(p.replace(cp, ''), 'Name').replace(/&amp;/g, '&') || cpName;
+      const field = tag(p, 'Brand').replace(/&amp;/g, '&');
+      const found = brandOf(`${own} ${cpName}`);
+      const brand = found?.brand ?? (field && field.length >= 2 ? field.replace(/\b(\w)(\w*)/g, (_, a, b) => a.toUpperCase() + b.toLowerCase()) : '');
+      if (!brand) continue;
+      const catName = tag(blocks(cp, 'Prodcateg')[0] ?? '', 'Name');
+      const group = GROUP_FIX(catName || found?.group || 'Altele');
+      const sz = packSize(own) ?? packSize(tag(p, 'Unit')) ?? packSize(cpName) ?? { size: 0, unit: 0 };
+      rows.push({
+        chain, id, name: own, group, brand, size: sz.size, unit: sz.unit, price,
+        promo: tag(p, 'Promo').replace(/\s+/g, ' ').trim(),
+        date: `${date.slice(6, 10)}-${date.slice(3, 5)}-${date.slice(0, 2)}`, store,
+      });
+    }
+  }
+  return rows;
+}
+
+// Product key and a number made from it (53-bit hash): the same product name and pack size gets the same id in
+// every chain's brand file and in the search index, so a product picked once is found wherever a shop reports it.
+export const productKey = (name, size, unit) => `${norm(name).replace(/[^a-z0-9]+/g, ' ').trim()}|${size}|${unit}`;
+export function keyId(key) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < key.length; i++) {
+    const c = key.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
 }

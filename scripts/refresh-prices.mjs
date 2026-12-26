@@ -11,7 +11,8 @@
 // Anchors: stores of the chain (src/data/stores.json) are grouped greedily into 4.5 km circles of at most
 // 45 stores, because the API answers one 5 km circle and at most 50 stores per call.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { NET_ID, getText, loadCandidates, makeFetcher, parseRows, sleep } from './lib/monitor.mjs';
+import { encodeOffers } from './lib/brandfile.mjs';
+import { NET_ID, keyId, norm, productKey, getText, loadBrandCandidates, loadCandidates, makeFetcher, parseBrandRows, parseRows, sleep } from './lib/monitor.mjs';
 
 const CHAIN = process.env.CHAIN;
 if (!NET_ID[CHAIN]) throw new Error(`CHAIN must be one of ${Object.keys(NET_ID).join(', ')}`);
@@ -45,11 +46,13 @@ async function anchorsFor(chain) {
 const wanted = await loadCandidates(makeFetcher(null));
 let known = {};
 try { known = JSON.parse(await readFile(KNOWN, 'utf8')); } catch {}
-let ids = [...wanted.keys()];
+const brands = loadBrandCandidates();
+const { brandOf } = await import('./brands.mjs');
+let ids = [...new Set([...wanted.keys(), ...brands.keys()])];
 let anchors = await anchorsFor(CHAIN);
 if (DISCOVER) {
   // The densest clusters only: enough to see every product the chain reports.
-  anchors = anchors.sort((a, b) => b.n - a.n).slice(0, 6);
+  anchors = anchors.sort((a, b) => b.n - a.n).slice(0, 4);
 } else if (known[CHAIN]?.length) {
   const set = new Set(known[CHAIN]);
   ids = ids.filter((id) => set.has(id));
@@ -63,6 +66,7 @@ for (const a of anchors) for (let i = 0; i < ids.length; i += BATCH) jobs.push({
 const deadline = Date.now() + MINUTES * 60_000;
 // The app uses one price per store, ingredient and pack size (the lowest), so only that one is kept.
 const best = new Map(); // store|ing|pack|loose -> cheapest row
+const bestBrand = new Map(); // store|catalog id -> cheapest row
 const seenIds = new Set();
 let done = 0, failed = 0;
 async function worker() {
@@ -77,6 +81,13 @@ async function worker() {
         const k = `${r.store.id}|${r.ing}|${r.size}|${r.loose ? 1 : 0}`;
         const cur = best.get(k);
         if (!cur || r.price < cur.price || (r.price === cur.price && r.date > cur.date)) best.set(k, r);
+      }
+      for (const r of parseBrandRows(xml, brands, brandOf)) {
+        if (r.chain !== CHAIN) continue;
+        seenIds.add(r.id);
+        const k = `${r.store.id}|${productKey(r.name, r.size, r.unit)}`;
+        const cur = bestBrand.get(k);
+        if (!cur || r.price < cur.price || (r.price === cur.price && r.date > cur.date)) bestBrand.set(k, r);
       }
     } catch (e) {
       failed++;
@@ -126,3 +137,33 @@ await mkdir(OUT, { recursive: true });
 await writeFile(new URL(`offers-${CHAIN}.json`, OUT), JSON.stringify(out));
 const sd = [...dates].sort();
 console.log(`${CHAIN}: ${stores.length} stores, ${best.size} prices, dates ${sd[0]}..${sd.at(-1)}, ${unfinished ? `UNFINISHED (${unfinished} calls left)` : 'complete'}`);
+
+// Brand products (a separate file, so apps that only know the ingredient files keep working).
+//   v: 1, groups: [name], brands: [name], names: [productName], promos: [text], dates: [yyyy-mm-dd]
+//   stores:   [[id, name, address, lat, lon], ...]
+//   products: [[productId (same product = same id in every chain), groupIdx, brandIdx, nameIdx, size, unit(0 none, 1 g, 2 ml)], ...]
+//   offers:   [[productIdx, price, dateIdx, promoIdx(-1 none), runs], ...]  runs = [start, len, start, len...] of store indexes
+//             (grouped: most chains charge one price in nearly all stores; scripts/lib/brandfile.mjs decodes)
+{
+  const gI = new Map(), bI = new Map(), nI2 = new Map(), pI2 = new Map(), dI2 = new Map(), sI2 = new Map(), prI2 = new Map(), pr = new Map();
+  const groups = [], brandNames = [], names2 = [], promos2 = [], dates2 = [], stores2 = [], products2 = [], offers2 = [];
+  for (const r of [...bestBrand.values()].sort((a, b) => (a.store.id < b.store.id ? -1 : a.store.id > b.store.id ? 1 : 0))) {
+    if (r.store.lat == null || r.store.lon == null) continue;
+    const pkey = productKey(r.name, r.size, r.unit);
+    let p = pr.get(pkey);
+    if (p === undefined) {
+      p = products2.length; pr.set(pkey, p);
+      products2.push([keyId(pkey), idx(gI, groups, r.group), idx(bI, brandNames, r.brand), idx(nI2, names2, r.name), r.size, r.unit]);
+    }
+    let s = sI2.get(r.store.id);
+    if (s === undefined) { s = stores2.length; sI2.set(r.store.id, s); stores2.push([r.store.id, r.store.name, r.store.address, r.store.lat, r.store.lon]); }
+    offers2.push([s, p, r.price, idx(dI2, dates2, r.date), r.promo ? idx(prI2, promos2, r.promo) : -1]);
+  }
+  const outB = {
+    v: 2, chain: CHAIN, generatedAt: new Date().toISOString(),
+    source: 'Monitorul Prețurilor (monitorulpreturilor.info), Consiliul Concurenței. Prices as reported by each store, not medians. The brand is read from the product name.',
+    complete: unfinished === 0, groups, brands: brandNames, names: names2, promos: promos2, dates: dates2, stores: stores2, products: products2, offers: encodeOffers(offers2),
+  };
+  await writeFile(new URL(`brands-${CHAIN}.json`, OUT), JSON.stringify(outB));
+  console.log(`${CHAIN} brands: ${products2.length} products, ${offers2.length} prices in ${stores2.length} stores`);
+}

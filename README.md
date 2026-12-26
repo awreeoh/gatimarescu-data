@@ -11,10 +11,29 @@ Published every day to the **`data` branch** (one commit, history replaced each 
 | File | Content |
 | --- | --- |
 | `offers-<chain>.json` | prices per store, compact layout v3 (see `scripts/refresh-prices.mjs`) |
+| `brands-<chain>.json`, `brands-index.json` | brand products (Tuborg, Milbona, Coca-Cola…) with each store's price, and one search index; layout below |
+| `extras.json` | names only, no prices: toiletries, pet food… from open data (ODbL), with its credit |
 | `meta.json` | when each chain file was made and the days its prices cover |
 | `recipes/` | the app's recipes, copied from `recipes/` on `main`; sources and credits in `recipes/RECIPES.md` |
 
 Raw address: `https://raw.githubusercontent.com/awreeoh/gatimarescu-data/data/offers-lidl.json` (and the other chains).
+
+## Brand files and search index
+
+`brands-<chain>.json` (v 2): every product of the chain that has a brand, with each store's own price. `groups`, `brands`, `names`,
+`promos`, `dates`, `everyday` are text lists; `stores` is `[id, name, address, lat, lon]`;
+`products` is `[productId, groupIdx, brandIdx, nameIdx, size, unit, everydayIdx]` (unit 0 none, 1 grams, 2 millilitres; a multipack is its
+total; everydayIdx points into `everyday`, -1 for none; the same product has the same productId in every chain);
+`offers` is `[productIdx, price, dateIdx, promoIdx, runs]` (promoIdx -1 for none): one entry per price, `runs` = `[start, len, start, len...]`
+are the store indexes that charge it (most chains charge the same price in nearly every store).
+The brand is the feed's brand field, or a brand found in the product name (`scripts/brands.mjs`); name and pack size are the shop's own.
+
+`brands-index.json`: one search index over all chains: `products` = `[productId, nameIdx, brandIdx, groupIdx, size, unit, chainBits, everydayIdx]`
+(bit i of chainBits = `chains[i]` reports it).
+
+`extras.json` (from `catalog/extras.json`): names, brands, pack sizes and barcodes of everyday products the price source does not hold
+(toiletries, pet food), **without prices**, from Open Beauty Facts, Open Products Facts and Open Pet Food Facts (ODbL 1.0). The file carries
+its own credit and licence note. `catalog/everyday.json` lists the app's everyday products used to fill `everyday`.
 
 ## How it is made
 

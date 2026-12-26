@@ -53,7 +53,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: offers-${{ matrix.chain }}
-          path: dist/offers-${{ matrix.chain }}.json
+          path: |
+            dist/offers-${{ matrix.chain }}.json
+            dist/brands-${{ matrix.chain }}.json
           if-no-files-found: error
           retention-days: 2
 
@@ -72,8 +74,10 @@ jobs:
         run: |
           # Drop mismatched names, unsized packs, misplaced stores and impossible prices (compares all chains).
           node scripts/clean-offers.mjs new/offers-*.json
+          # Brand products (brands-<chain>.json): misplaced stores and odd prices out.
+          node scripts/clean-brands.mjs new/brands-*.json
       - name: Publish to the data branch
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        # Only offers-*.json and meta.json are written; recipes/ on the data branch is left as the recipes job made it.
+        # Only offers-*.json, brands-*.json and meta.json are written; recipes/ on the data branch is left as the recipes job made it.
         run: scripts/publish-data.sh "Prices $(date -u +%F)" node scripts/publish-prices.mjs new site
