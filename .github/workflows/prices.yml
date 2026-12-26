@@ -76,6 +76,8 @@ jobs:
           # Drop mismatched names, unsized packs, misplaced stores and impossible prices (compares all chains).
           node scripts/clean-offers.mjs new/offers-*.json
           node scripts/publish-prices.mjs new site
+          # Recipes are kept as they are on main.
+          rm -rf site/recipes; if [ -d recipes ]; then cp -r recipes site/recipes; fi
           cd site
           git init -q -b data .
           git config user.name "prices-bot"
