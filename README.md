@@ -12,6 +12,7 @@ Published every day to the **`data` branch** (one commit, history replaced each 
 | --- | --- |
 | `offers-<chain>.json` | prices per store, compact layout v3 (see `scripts/refresh-prices.mjs`) |
 | `meta.json` | when each chain file was made and the days its prices cover |
+| `recipes/` | the app's recipes, copied from `recipes/` on `main`; sources and credits in `recipes/RECIPES.md` |
 
 Raw address: `https://raw.githubusercontent.com/awreeoh/gatimarescu-data/data/offers-lidl.json` (and the other chains).
 
@@ -31,4 +32,6 @@ is missing or incomplete.
 
 - Prices: Monitorul Prețurilor (monitorulpreturilor.info), Consiliul Concurenței, as reported by the chains.
 - `data/stores.json`: store locations from All the Places (CC0) and © OpenStreetMap contributors (ODbL).
+- `recipes/recipes-wikibooks.json`: adapted from Wikibooks, CC BY-SA 4.0. `recipes/recipes-public-domain.json`: public domain.
+  Every recipe links to its original page; see `recipes/RECIPES.md`.
 - The scripts in this repository are provided as they are.
