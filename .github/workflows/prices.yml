@@ -68,20 +68,12 @@ jobs:
           path: new
           pattern: offers-*
           merge-multiple: true
-      - name: Publish to the data branch
+      - name: Clean
         run: |
-          set -e
-          rm -rf site && mkdir site
-          if git fetch -q origin data 2>/dev/null; then git archive FETCH_HEAD | tar -x -C site; fi
           # Drop mismatched names, unsized packs, misplaced stores and impossible prices (compares all chains).
           node scripts/clean-offers.mjs new/offers-*.json
-          node scripts/publish-prices.mjs new site
-          # Recipes are kept as they are on main.
-          rm -rf site/recipes; if [ -d recipes ]; then cp -r recipes site/recipes; fi
-          cd site
-          git init -q -b data .
-          git config user.name "prices-bot"
-          git config user.email "prices-bot@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Prices $(date -u +%F)"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data:data
+      - name: Publish to the data branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        # Only offers-*.json and meta.json are written; recipes/ on the data branch is left as the recipes job made it.
+        run: scripts/publish-data.sh "Prices $(date -u +%F)" node scripts/publish-prices.mjs new site
