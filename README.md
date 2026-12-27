@@ -12,7 +12,9 @@ Published every day to the **`data` branch** (one commit, history replaced each 
 | --- | --- |
 | `offers-<chain>.json` | prices per store, compact layout v3 (see `scripts/refresh-prices.mjs`) |
 | `brands-<chain>.json`, `brands-index.json` | brand products (Tuborg, Milbona, Coca-Cola…) with each store's price, and one search index; layout below |
-| `meta.json` | when each chain file and the search index were made, the days the prices cover, and `files`: a mark per file in `recipes/` that changes with it. The app asks for this file each time it is opened |
+| `meta.json` | when each chain file and the search index were made, the days the prices cover, and `files`: a mark for `stores.json` and each file in `recipes/` that changes with it. The app asks for this file each time it is opened |
+| `stores.json` | every store with its address and hours, copied from `data/stores.json` on `main` |
+| `recipes/ingredients.json` | the ingredients recipes are made of, with how long they keep |
 | `recipes/products.json` | the products people pick from in the app, with their brands; edited in the recipe dashboard |
 | `recipes/` | the app's recipes, copied from `recipes/` on `main`; sources and credits in `recipes/RECIPES.md` |
 

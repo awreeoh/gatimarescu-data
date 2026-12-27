@@ -1,11 +1,11 @@
-# Publishes recipes/ from main to the `data` branch (next to the daily prices) when it changes.
+# Publishes recipes/ and the store list from main to the `data` branch (next to the daily prices) when it changes.
 # It does not wait for the price job: both write to the data branch through scripts/publish-data.sh, which
 # starts again if the other one pushed meanwhile, and each only touches its own files.
 name: Publish recipes
 on:
   push:
     branches: [main]
-    paths: ['recipes/**']
+    paths: ['recipes/**', 'data/stores.json']
   workflow_dispatch:
 
 permissions:
@@ -25,4 +25,4 @@ jobs:
       - name: Publish to the data branch
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: scripts/publish-data.sh "Recipes $(date -u +%F)" bash -c 'rm -rf site/recipes && cp -r recipes site/recipes'
+        run: scripts/publish-data.sh "Recipes $(date -u +%F)" bash -c 'rm -rf site/recipes && cp -r recipes site/recipes && cp data/stores.json site/stores.json'
