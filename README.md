@@ -30,7 +30,8 @@ The brand is the feed's brand field, or a brand found in the product name (`scri
 `brands-index.json`: one search index over all chains: `products` = `[productId, nameIdx, brandIdx, groupIdx, size, unit, chainBits, everydayIdx]`
 (bit i of chainBits = `chains[i]` reports it).
 
-`catalog/everyday.json` lists the app's everyday products used to fill `everyday`.
+`catalog/everyday.json` lists the app's everyday products used to fill `everyday`; `scripts/lib/everyday-match.mjs` decides which one a product is
+(milk is only milk, not chocolate with milk). After changing it run `node scripts/check-everyday.mjs brands-index.json`.
 
 ## How it is made
 

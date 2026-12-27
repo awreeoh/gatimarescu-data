@@ -5,8 +5,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { misplaced, townTable } from './lib/monitor.mjs';
 import { decodeOffers, encodeOffers } from './lib/brandfile.mjs';
-import { makeMatcher } from './lib/everyday-match.mjs';
-const matchEveryday = makeMatcher(new URL('../catalog/everyday.json', import.meta.url));
+import { label } from './lib/label.mjs';
 
 const files = process.argv.slice(2);
 const sets = await Promise.all(files.map(async (f) => { const d = JSON.parse(await readFile(f, 'utf8')); d.offers = decodeOffers(d.offers); return { f, d }; }));
@@ -35,13 +34,5 @@ for (const { f, d } of sets) {
     return [sMap.get(s), pMap.get(p), price, dt, pr];
   });
   console.log(`${d.chain}: ${d.offers.length} -> ${offers.length} prices (${badStore.size} misplaced stores, ${dropPrice} odd prices), ${products.length} products`);
-  // Which product of the app's everyday catalogue (catalog/everyday.json) each product is: products[i][6] indexes `everyday` (-1 none).
-  const everyday = [], eI = new Map();
-  for (const p of products) {
-    const key = matchEveryday(d.names[p[3]]);
-    if (!key) { p[6] = -1; continue; }
-    if (!eI.has(key)) { eI.set(key, everyday.length); everyday.push(key); }
-    p[6] = eI.get(key);
-  }
-  await writeFile(f, JSON.stringify({ ...d, stores, products, everyday, offers: encodeOffers(offers) }));
+  await writeFile(f, JSON.stringify(label({ ...d, stores, products, offers: encodeOffers(offers) })));
 }

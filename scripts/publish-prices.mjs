@@ -5,6 +5,7 @@
 import { readFile, readdir, writeFile, copyFile, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { mergeBrandFiles } from './lib/brandmerge.mjs';
+import { label } from './lib/label.mjs';
 
 // PART=rules (offers files) | brands (brand files and index) | unset (both). Each part keeps the other's entries of meta.json.
 const PART = process.env.PART ?? 'all';
@@ -47,6 +48,8 @@ for (const c of PART === 'rules' ? [] : CHAINS) {
   else console.warn(`${c} brands: ${fresh ? (fresh.complete ? 'far fewer stores' : 'incomplete') : 'missing'}, keeping ${old ? 'the old file' : 'nothing'}`);
   const cur = ok ? fresh : old;
   if (cur) {
+    // Labelled again also when an old file or old stores are kept, so a better rule reaches every product at once.
+    await writeFile(join(siteDir, `brands-${c}.json`), JSON.stringify(label(cur)));
     const ds = cur.dates.slice().sort();
     meta.brands[c] = { generatedAt: cur.generatedAt, stores: cur.stores.length, products: cur.products.length, from: ds[0], to: ds.at(-1) };
   }
