@@ -32,6 +32,10 @@ drinks/Energizant < RED BULL FARA ZAHAR DOZA 0.25L SGR | Red Bull | Băuturi nea
 drinks/Suc carbogazos < FANTA PORTOCALE 2L SGR | Fanta | Băuturi nealcoolice
 pantry/Zahăr < MARGARITAR ZAHAR CRISTAL 1KG | Mărgăritar | Zahăr
 bakery/Pâine < MOPAN PAINE ALBA FELIATA 500G | Mopan | Pâine proaspătă
+bakery/Pâine < MOPAN SUCEAVA SA  PAINE CU SECARA FELIATA  500 G | Mopan Sa Suceav | Pâine proaspătă
+- < MENIU 2X HOT DOG CABANOS 130G +  PEPSI MAX 500ML | Pepsi | Mezeluri
+- < GYERMELYI FUNDITE 8 OUA 250G | Gyermelyi | Ouă
+- < LAVAZZA LAPTE GRANULAT SATRO 500G | Lavazza | Lapte
 `.trim().split('\n').map((l) => { const [id, rest] = l.split(' < '); return [id === '-' ? null : id, ...rest.split(' | ')]; });
 
 let wrong = 0;

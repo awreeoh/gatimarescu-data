@@ -291,7 +291,7 @@ kind('cleaning/Capsule de rufe', '(?:capsule|caps|detergent capsule|det caps) (?
 kind('cleaning/Balsam de rufe', 'balsam (?:\\w+ ){0,2}rufe');
 kind('cleaning/Detergent de rufe', '(?:detergent|det) (?:\\w+ ){0,3}(?:rufe|automat|pudra|lichid|color)');
 kind('cleaning/Înălbitor', 'inalbitor\\w*|clor', { no: /\b(piscin\w*)\b/ });
-kind('cleaning/Lavete', 'lavet\\w*'); kind('cleaning/Mop', 'mop\\w*'); kind('cleaning/Găleată', 'galeat\\w*'); kind('cleaning/Mănuși de menaj', 'manusi (?:\\w+ ){0,2}menaj\\w*'); kind('cleaning/Bureți de vase', 'buret\\w* (?:\\w+ ){0,2}vase');
+kind('cleaning/Lavete', 'lavet\\w*'); kind('cleaning/Mop', 'mop(?:ul|uri)?'); kind('cleaning/Găleată', 'galeat\\w*'); kind('cleaning/Mănuși de menaj', 'manusi (?:\\w+ ){0,2}menaj\\w*'); kind('cleaning/Bureți de vase', 'buret\\w* (?:\\w+ ){0,2}vase');
 kind('cleaning/Soluție de toaletă', '(?:solutie|gel|odorizant|bloc|dezinfectant) (?:\\w+ ){0,2}(?:wc|toalet\\w*)'); kind('cleaning/Soluție de geamuri', '(?:solutie|spray) (?:\\w+ ){0,2}(?:geam\\w*)'); kind('cleaning/Soluție de bucătărie', '(?:solutie|spray|degresant) (?:\\w+ ){0,2}bucatari\\w*|degresant'); kind('cleaning/Soluție de baie', '(?:solutie|spray) (?:\\w+ ){0,2}baie|anticalcar'); kind('cleaning/Soluție de pardoseli', '(?:solutie|detergent) (?:\\w+ ){0,2}pardosel\\w*');
 kind('home/Hârtie igienică', 'hartie igien\\w*|hart igien\\w*'); kind('home/Role de bucătărie', '(?:rola|role|prosoape|prosop) (?:\\w+ ){0,2}(?:bucatarie|hartie)'); kind('home/Hârtie de copt', 'hartie (?:de |)copt');
 kind('home/Lumânări', 'lumanar\\w*'); kind('home/Aprinzător de foc', 'aprinzat\\w*'); kind('home/Cărbuni', 'carbune (?:\\w+ )?grat\\w*|mangal|carbuni|brichete (?:\\w+ )?(?:carbune|gratar)'); kind('home/Saci menajeri', 'saci (?:\\w+ )?(?:menaj\\w*|gunoi)'); kind('home/Folie alimentară', 'folie aliment\\w*'); kind('home/Folie de aluminiu', 'folie (?:de |)alumin\\w*');
@@ -329,6 +329,12 @@ const beerGroup = (x) => x.group === 'Bere' && !/\b(cidru|cider|somersby|strongb
 const PASTRY = /Patiserie|Cofetărie|Ciocolată/;
 const SAYS = /^(tortilla|salam .*|corn flakes|iaurtul.*|crap.*|file de .*|cotlet.*|aripi.*|chifl.*|masline.*|kaizer|pizza .*|sardine|otet.*|apa crai\w*|grasa.*|roze .*)$/;
 const GUARD = {
+  'bakery/Tort': { not: /\b(gelle|gelee|gele)\b/ },
+  'frozen/Fructe de pădure congelate': { not: /\b(\w*rulou\w*|prajitur\w*|tort|inghet\w*)\b/ },
+  'pantry/Drojdie': { not: /\b(vel pitar|paine)\b/ },
+  'pantry/Linte': { not: /\bspirale\b/ },
+  'sweets/Bomboane': { not: /\b(ndg|nescafe|dolce gusto|tassimo|starbucks)\b/ },
+  'sweets/Semințe': { not: /\b(vel pitar|gourmand|paine)\b/ },
   'alcohol/Aperitiv': { not: /\b(peroni|platou|bitter lem\w*|carbo|sgr platou)\b/ },
   'alcohol/Coniac': { off: PASTRY, not: /\bpralin\w*/ },
   'alcohol/Gin': { off: /Ceai|Condimente|Semipreparate/ },
@@ -338,13 +344,13 @@ const GUARD = {
   'baby/Biscuiți pentru bebeluși': { off: /Patiserie|Snacks/ },
   'bakery/Baghetă': { not: /\b(zahar|pui|somon|pescar\w*|br|branza|porumb|crispy|sunca|sandwich)\b/, off: /Zahăr|Brânzeturi|Mâncare/ },
   'bakery/Lipii': { not: /\b(branza|airfryer|pui)\b/ },
-  'body/Săpun': { not: /\bburete\b/ },
+  'body/Săpun': { not: /\b(burete|detergent)\b/ },
   'dairy/Brânză de vaci': { not: /\b(dus|bai|baie)\b/ },
-  'dairy/Lapte': { not: /\b(gust|joe|cacao|desert|burger|snack|prep|preparat|alim|milch|bau|silymarin|no milk|ayran|cas|bimbo\w*|riter\w*|hipp|cereale|miez|praj\w*)\b/, off: /Frișcă|Brânzeturi|Cafea|Pâine/ },
-  'dairy/Lapte vegetal': { not: /\b(praj\w*|prajit|prep|milka|kinder|ciocolata|conserva)\b|lapte (?:de |din )?cocos/ },
+  'dairy/Lapte': { not: /\b(gust|joe|cacao|desert|burger|snack|prep|preparat|alim|milch|bau|silymarin|no milk|ayran|cas|bimbo\w*|riter\w*|hipp|cereale|miez|praj\w*|granulat)\b/, off: /Frișcă|Brânzeturi|Cafea|Pâine/ },
+  'dairy/Lapte vegetal': { not: /\b(praj\w*|prajit|prep|milka|kinder|ciocolata|conserva|nata|necarb\w*)\b|lapte (?:de |din )?cocos/ },
   'dairy/Budincă': { not: /\borez\b/ },
   'dairy/Mozzarella': { not: /\bviolife\b/ },
-  'dairy/Ouă': { not: /\b(penne|pene|rigate|paste|taitei|albus)\b/, only: /Ouă|Lactate|Alimente de bază|Altele/ },
+  'dairy/Ouă': { not: /\b(gyermelyi|fundite|fidea|penne|pene|rigate|paste|taitei|albus)\b/, only: /Ouă|Lactate|Alimente de bază|Altele/ },
   'dairy/Unt': { off: /Cafea|Snacks/ },
   'deli/Bacon': { only: /Mezeluri|Salamuri|Porc|Carne|Semipreparate$/, not: /\b(mac|cheese|burger|chips)\b/ },
   'deli/Hummus': { not: /\brulouri\b/ },
@@ -353,7 +359,7 @@ const GUARD = {
   'deli/Salată de icre': { not: /\b(sarate)\b/ },
   'deli/Șuncă': { not: /\b(cappelletti|tortel\w*|raviol\w*|crois\w*|pizza)\b/ },
   'deli/Tofu': { not: /\b(crochete|bowl|burger)\b/ },
-  'drinks/Cacao': { first: true, not: /\b(crema|cr|desert|delice|max|biscuiti|minieclere|kinder|bueno|nutella)\b/, off: /Panificație|Snacks/ },
+  'drinks/Cacao': { first: true, not: /\b(inghet\w*|ice|ml|crema|cr|desert|delice|max|biscuiti|minieclere|kinder|bueno|nutella)\b/, off: /Panificație|Snacks/ },
   'drinks/Energizant': { not: /\b(pepene galia|galia)\b/ },
   'drinks/Suc carbogazos': { not: /^(?!.*\b(?:mirinda|7 ?up|fanta|sprite|schweppes|kinley|mountain)\b).*\b(?:pepsi|coca cola)\b/ },
   'frozen/Aluat foietaj': { not: /\b(glazura|kat|tat|capsuni|cioco\w*|umplut\w*)\b/ },
@@ -370,7 +376,7 @@ const GUARD = {
   'drinks/Apă plată': { not: /\bton\b/ },
   'pantry/Condimente': { off: /^Ulei/ },
   'pantry/Paste': { not: /\bmacarons\b/ },
-  'sweets/Stafide': { not: /\b(cioc\w*|draje\w*)\b/ },
+  'sweets/Stafide': { not: /\b(cioc\w*|draje\w*|panettone|cozonac)\b/ },
   'meat/Aripi de pui': { off: /Vin/, not: /\b(porc|curcan|rata)\b/ },
   'meat/Carne de curcan': { not: /\b(cordon|hamburger|burger|inimi|pipote|snitel|gatit)\b/ },
   'meat/Carne de vită': { not: /\b(hamburger\w*|cheeseburger|burta|obraji)\b/ },
@@ -384,15 +390,15 @@ const GUARD = {
   'meat/Pulpe de pui': { off: /Semipreparate|Mâncare|Mezeluri/ },
   'meat/Somon': { off: /Conserve|Condimente|Mâncare|Snacks|Mezeluri/, not: /\b(carpaccio|af|pane|orez|tomat|fume|frigarui|sashimi)\b/ },
   'pantry/Cereale': { not: /\b(sandw\w*|dovleac|bato[an]\w*|corny)\b/ },
-  'pantry/Fasole uscată': { not: /\b(fina|verde|intreaga|galbena)\b/ },
+  'pantry/Fasole uscată': { not: /\b(muguri|fina|verde|intreaga|galbena)\b/ },
   'pantry/Făină': { not: /\bdrojdie\b/ },
   'pantry/Gem': { not: /\b(buseuri|briosa|croissant|biscuiti|clatite|praji|prajitura)\b/ },
-  'pantry/Griș': { not: /\b(banan\w*|ul|saltelli|crifill|mar|fructe)\b/, off: /Iaurturi|Lapte/ },
+  'pantry/Griș': { not: /\b(galust\w*|banan\w*|ul|saltelli|crifill|mar|fructe)\b/, off: /Iaurturi|Lapte/ },
   'pantry/Miere': { not: /\b(burger|compri\w*|desert|propolis|tablete)\b/ },
   'pantry/Orez': { not: /\b(bibimbap|exp|expandat|picant)\b/ },
   'pantry/Pastă de tomate': { not: /\b(yum|legume)\b/ },
   'pantry/Piper': { off: /Salamuri|Mezeluri|Brânzeturi|Snacks/ },
-  'pantry/Sare': { off: /Fructe|Snacks/, not: /\b(copt|pestr\w*|covri\w*)\b/ },
+  'pantry/Sare': { off: /Fructe|Snacks/, not: /\b(bake rolls|copt|pestr\w*|covri\w*)\b/ },
   'pantry/Ton la conservă': { off: /^Pește/, not: /\b(rosu proaspat|steak)\b/ },
   'pantry/Ulei': { not: /\b(sprot\w*|chia|ierburi|cimbru|usturoi|trufe|masline|masl|picant)\b/ },
   'pantry/Ulei de măsline': { not: /\b(ton|sprot\w*|legume|rosii uscate)\b/ },
@@ -402,14 +408,14 @@ const GUARD = {
   'sweets/Alune': { only: /Snacks|Fructe|Alimente de bază|Condimente|Conserve|Cofetărie|Unt/, not: /\b(cr|crema|felii|ciocolata|cioco|cioc|biscuiti|choco|milka|heidi|m m|mister choc|kinder)\b/ },
   'sweets/Caju': { off: /Brânzeturi|Înghețată/, not: /\b(milka|spec)\b/ },
   'sweets/Cremă de ciocolată': { not: /\b(somon|carne|pasare|minicroissant|croiss\w*|oet|oetker|fistic|legume)\b/ },
-  'sweets/Migdale': { first: true, not: /\b(draj\w*|cioco\w*|cioc|alba|heidi|starbucks|forest)\b/ },
+  'sweets/Migdale': { first: true, not: /\b(inghet\w*|draj\w*|cioco\w*|cioc|alba|heidi|starbucks|forest)\b/ },
   'sweets/Nuci': { first: true, off: /Iaurturi|Lactate|Vită|Ciocolată|Patiserie/, not: /\b(coz|cozonac|cirese|verzi|caju|rom|cioc|activia)\b/ },
   'sweets/Fructe uscate': { not: /\b(ciocolata|cioco|cioc)\b/ },
   'sweets/Sticksuri': { not: /\b(tartinabil|napolitana|fineti)\b/, off: /Unt/ },
 };
 const passes = (id, x, first) => {
   const g = GUARD[id];
-  if (id?.startsWith('veg/') && /\b(red bull|danonino|rulou|frutivo|radacina|stir fry|taiati|marar ust)\b/.test(x.all)) return false;
+  if (id?.startsWith('veg/') && /\b(crass+h|red bull|danonino|rulou|frutivo|radacina|stir fry|taiati|marar ust)\b/.test(x.all)) return false;
   return !g || !((g.not && g.not.test(x.all)) || (g.off && g.off.test(x.group)) || (g.only && !g.only.test(x.group)) || (g.first && !first));
 };
 
@@ -420,6 +426,8 @@ export function makeMatcher(path) {
   return (name, brand = '', group = '') => {
     const raw = words(name);
     const b = words(brand);
+    // A meal deal ("MENIU NUGGETS 120G+CARTOFI+PEPSI") is several things at once.
+    if (/^(?:m|meniu) .*\b(?:pepsi\w*|cola|cartofi)\b|\bhot ?dog ?cabanos/.test(raw)) return null;
     // The name without its brand, wherever it stands; brands that are also what the product is (Cola) are kept apart.
     let t = ` ${raw} `;
     // "Tortilla" or "Salam de Sibiu" as a brand still says what it is.

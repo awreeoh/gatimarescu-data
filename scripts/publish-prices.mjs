@@ -4,6 +4,7 @@
 // Usage: node scripts/publish-prices.mjs <new-dir> <site-dir>
 import { readFile, readdir, writeFile, copyFile, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { pack } from './lib/brandfile.mjs';
 import { mergeBrandFiles } from './lib/brandmerge.mjs';
 import { label } from './lib/label.mjs';
 
@@ -49,9 +50,12 @@ for (const c of PART === 'rules' ? [] : CHAINS) {
   const cur = ok ? fresh : old;
   if (cur) {
     // Labelled again also when an old file or old stores are kept, so a better rule reaches every product at once.
-    await writeFile(join(siteDir, `brands-${c}.json`), JSON.stringify(label(cur)));
+    const out = pack(label(cur));
+    // A changed file (relabelled, repacked) gets a new generatedAt, because phones fetch a brand file again only when it is newer. Price dates stay.
+    if (!ok && JSON.stringify(out) !== JSON.stringify(old)) out.generatedAt = new Date().toISOString();
+    await writeFile(join(siteDir, `brands-${c}.json`), JSON.stringify(out));
     const ds = cur.dates.slice().sort();
-    meta.brands[c] = { generatedAt: cur.generatedAt, stores: cur.stores.length, products: cur.products.length, from: ds[0], to: ds.at(-1) };
+    meta.brands[c] = { generatedAt: out.generatedAt, stores: cur.stores.length, products: cur.products.length, from: ds[0], to: ds.at(-1) };
   }
 }
 // One search index over all chains' brand files: [id, nameIdx, brandIdx, groupIdx, size, unit, chainBits, everydayIdx(-1 none)] (bit i = CHAINS[i] reports it).

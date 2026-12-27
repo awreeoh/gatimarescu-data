@@ -31,7 +31,7 @@ export function mergeBrandFiles(old, parts) {
   const sIdx = new Map(ids.map((id, i) => [id, i]));
   const pIdx = new Map();
   const products = [];
-  const rows = [];
+  const rows = [], seen = new Map();
   for (const [sid, pk, price, dt, pr] of flat) {
     let pi = pIdx.get(pk);
     if (pi === undefined) {
@@ -39,7 +39,10 @@ export function mergeBrandFiles(old, parts) {
       pi = products.length; pIdx.set(pk, pi);
       products.push([pk, code('groups', r[1]), code('brands', r[2]), code('names', r[3]), r[4], r[5], r[6] ? code('everyday', r[6]) : -1]);
     }
-    rows.push([sIdx.get(sid), pi, price, code('dates', dt), pr === null ? -1 : code('promos', pr)]);
+    // A store near the edge of two slices is read by both: one price per store and product (the newer day, then the lower price).
+    const k = sIdx.get(sid) * 4e6 + pi, at = seen.get(k), row = [sIdx.get(sid), pi, price, code('dates', dt), pr === null ? -1 : code('promos', pr)];
+    if (at === undefined) { seen.set(k, rows.length); rows.push(row); }
+    else if (dt > L.dates[rows[at][3]] || (dt === L.dates[rows[at][3]] && price < rows[at][2])) rows[at] = row;
   }
   Object.assign(out, { groups: L.groups, brands: L.brands, names: L.names, promos: L.promos, dates: L.dates, stores: ids.map((id) => storeRows.get(id)), products, everyday: L.everyday, offers: encodeOffers(rows) });
   return out;
