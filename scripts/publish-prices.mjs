@@ -71,8 +71,9 @@ if (PART !== 'rules') {
     });
   }
   const entries = [...idxMap.values()].sort((a, b) => a[2] - b[2] || a[1] - b[1]);
-  await writeFile(join(siteDir, 'brands-index.json'), JSON.stringify({ v: 1, generatedAt: new Date().toISOString(), chains: CHAINS, groups, brands, names, everyday, products: entries }));
-  meta.brandIndex = { products: entries.length, chains: CHAINS };
+  const generatedAt = new Date().toISOString();
+  await writeFile(join(siteDir, 'brands-index.json'), JSON.stringify({ v: 1, generatedAt, chains: CHAINS, groups, brands, names, everyday, products: entries }));
+  meta.brandIndex = { generatedAt, products: entries.length, chains: CHAINS };
   console.log(`brands-index: ${entries.length} products`);
 }
 // extras.json (a name-only catalog of toiletries) was dropped: the app has its own list. Remove an old copy.

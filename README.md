@@ -12,7 +12,8 @@ Published every day to the **`data` branch** (one commit, history replaced each 
 | --- | --- |
 | `offers-<chain>.json` | prices per store, compact layout v3 (see `scripts/refresh-prices.mjs`) |
 | `brands-<chain>.json`, `brands-index.json` | brand products (Tuborg, Milbona, Coca-Cola…) with each store's price, and one search index; layout below |
-| `meta.json` | when each chain file was made and the days its prices cover |
+| `meta.json` | when each chain file and the search index were made, the days the prices cover, and `files`: a mark per file in `recipes/` that changes with it. The app asks for this file each time it is opened |
+| `recipes/products.json` | the products people pick from in the app, with their brands; edited in the recipe dashboard |
 | `recipes/` | the app's recipes, copied from `recipes/` on `main`; sources and credits in `recipes/RECIPES.md` |
 
 Raw address: `https://raw.githubusercontent.com/awreeoh/gatimarescu-data/data/offers-lidl.json` (and the other chains).

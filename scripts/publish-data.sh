@@ -11,6 +11,7 @@ for attempt in 1 2 3 4 5 6; do
   TIP=""
   if git fetch -q origin data 2>/dev/null; then TIP=$(git rev-parse FETCH_HEAD); git archive FETCH_HEAD | tar -x -C site; fi
   "$@"
+  node scripts/list-files.mjs site
   ( cd site
     git init -q -b data .
     git config user.name "prices-bot"
