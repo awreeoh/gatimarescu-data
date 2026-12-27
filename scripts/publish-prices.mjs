@@ -5,12 +5,16 @@
 import { readFile, readdir, writeFile, copyFile, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
+// PART=rules (offers files) | brands (brand files and index) | unset (both). Each part keeps the other's entries of meta.json.
+const PART = process.env.PART ?? 'all';
 const [newDir, siteDir] = process.argv.slice(2);
 const CHAINS = ['lidl', 'kaufland', 'penny', 'carrefour', 'auchan', 'mega', 'profi'];
 const read = async (f) => { try { return JSON.parse(await readFile(f, 'utf8')); } catch { return null; } };
 await mkdir(siteDir, { recursive: true });
-const meta = { updatedAt: new Date().toISOString(), chains: {} };
-for (const c of CHAINS) {
+const meta = (await read(join(siteDir, 'meta.json'))) ?? { chains: {} };
+meta.updatedAt = new Date().toISOString();
+if (PART !== 'brands') meta.chains = {};
+for (const c of PART === 'brands' ? [] : CHAINS) {
   const fresh = await read(join(newDir, `offers-${c}.json`));
   const old = await read(join(siteDir, `offers-${c}.json`));
   const ok = fresh && fresh.complete && fresh.stores.length >= (old ? old.stores.length * 0.8 : 1);
@@ -27,8 +31,8 @@ for (const c of CHAINS) {
   }
 }
 // Brand files (brands-<chain>.json) are kept the same way. Listed in meta.brands, which older apps ignore.
-meta.brands = {};
-for (const c of CHAINS) {
+if (PART !== 'rules') meta.brands = {};
+for (const c of PART === 'rules' ? [] : CHAINS) {
   const fresh = await read(join(newDir, `brands-${c}.json`));
   const old = await read(join(siteDir, `brands-${c}.json`));
   const ok = fresh && fresh.complete && fresh.stores.length >= (old ? old.stores.length * 0.8 : 1);
@@ -41,7 +45,7 @@ for (const c of CHAINS) {
   }
 }
 // One search index over all chains' brand files: [id, nameIdx, brandIdx, groupIdx, size, unit, chainBits, everydayIdx(-1 none)] (bit i = CHAINS[i] reports it).
-{
+if (PART !== 'rules') {
   const idxMap = new Map();
   const groups = [], brands = [], names = [], everyday = [], gI = new Map(), bI = new Map(), nI = new Map(), eI = new Map();
   const at = (m, l, v) => { let i = m.get(v); if (i === undefined) { i = l.length; m.set(v, i); l.push(v); } return i; };

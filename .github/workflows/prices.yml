@@ -1,5 +1,6 @@
 # Daily price refresh. For each chain, asks Monitorul Prețurilor for every price its stores reported
-# (scripts/refresh-prices.mjs), then publishes offers-<chain>.json and meta.json to the `data` branch.
+# (scripts/refresh-prices.mjs), then publishes offers-<chain>.json, brands-<chain>.json, brands-index.json and meta.json to the `data` branch.
+# Two parts: first the ingredient prices (offers-*.json), then, when they are published, the brand products (brands-*.json).
 # The app downloads those files from https://raw.githubusercontent.com/awreeoh/gatimarescu-data/data/
 #
 # It does not depend on any personal machine. It runs on a schedule only when the repository is public
@@ -8,7 +9,7 @@
 name: Daily prices
 on:
   schedule:
-    - cron: '30 3 * * *' # 05:30 Romania time; the chains finish reporting overnight
+    - cron: '30 21 * * *' # 23:30 winter / 00:30 summer Romania time: after the 20:00 batch of prices, ready well before 06:00
   workflow_dispatch:
     inputs:
       minutes:
@@ -26,7 +27,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  refresh:
+  rules:
     if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
     runs-on: ubuntu-latest
     timeout-minutes: 345
@@ -42,7 +43,9 @@ jobs:
       - name: Refresh ${{ matrix.chain }}
         env:
           NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/scripts/certs/sectigo-dv-r36.pem
+          NODE_OPTIONS: --max-old-space-size=8192
           CHAIN: ${{ matrix.chain }}
+          MODE: rules
           OUT: dist
           PARALLEL: '5'
           MINUTES: ${{ inputs.minutes || '300' }}
@@ -53,15 +56,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: offers-${{ matrix.chain }}
-          path: |
-            dist/offers-${{ matrix.chain }}.json
-            dist/brands-${{ matrix.chain }}.json
+          path: dist/offers-${{ matrix.chain }}.json
           if-no-files-found: error
           retention-days: 2
 
-  publish:
-    needs: refresh
-    if: ${{ !cancelled() && needs.refresh.result != 'skipped' }}
+  publish-rules:
+    needs: rules
+    if: ${{ !cancelled() && needs.rules.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -74,10 +75,68 @@ jobs:
         run: |
           # Drop mismatched names, unsized packs, misplaced stores and impossible prices (compares all chains).
           node scripts/clean-offers.mjs new/offers-*.json
-          # Brand products (brands-<chain>.json): misplaced stores and odd prices out.
-          node scripts/clean-brands.mjs new/brands-*.json
       - name: Publish to the data branch
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        # Only offers-*.json, brands-*.json and meta.json are written; recipes/ on the data branch is left as the recipes job made it.
+          PART: rules
+        # Only offers-*.json and meta.json are touched; recipes/ and the brand files on the data branch stay as they are.
         run: scripts/publish-data.sh "Prices $(date -u +%F)" node scripts/publish-prices.mjs new site
+
+  brands:
+    needs: publish-rules
+    if: ${{ !cancelled() && needs.publish-rules.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        chain: [lidl, kaufland, penny, carrefour, auchan, mega, profi]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The brand products each chain reports change slowly: learned again on Sundays (or when unknown), kept in between.
+      - uses: actions/cache@v4
+        with:
+          path: scripts/brand-products.json
+          key: brandknown-${{ matrix.chain }}-${{ github.run_id }}
+          restore-keys: brandknown-${{ matrix.chain }}-
+      - name: Brands of ${{ matrix.chain }}
+        env:
+          NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/scripts/certs/sectigo-dv-r36.pem
+          NODE_OPTIONS: --max-old-space-size=8192
+          CHAIN: ${{ matrix.chain }}
+          MODE: brands
+          OUT: dist
+          PARALLEL: '5'
+          MINUTES: ${{ inputs.minutes || '320' }}
+        run: |
+          if [ "$(date -u +%u)" = 7 ] || ! grep -q "\"$CHAIN\"" scripts/brand-products.json 2>/dev/null; then DISCOVER=1 node scripts/refresh-prices.mjs; fi
+          node scripts/refresh-prices.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brands-${{ matrix.chain }}
+          path: dist/brands-${{ matrix.chain }}.json
+          if-no-files-found: error
+          retention-days: 2
+
+  publish-brands:
+    needs: brands
+    if: ${{ !cancelled() && needs.brands.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: new
+          pattern: brands-*
+          merge-multiple: true
+      - name: Clean
+        run: node scripts/clean-brands.mjs new/brands-*.json
+      - name: Publish to the data branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PART: brands
+        # Only brands-*.json, brands-index.json and meta.json are touched.
+        run: scripts/publish-data.sh "Brands $(date -u +%F)" node scripts/publish-prices.mjs new site

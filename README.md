@@ -34,7 +34,7 @@ The brand is the feed's brand field, or a brand found in the product name (`scri
 
 ## How it is made
 
-`.github/workflows/prices.yml` runs daily (and by hand with "Run workflow"). For each chain it
+`.github/workflows/prices.yml` runs daily at 21:30 UTC (and by hand with "Run workflow"). For each chain it
 1. reads the chain's product catalog from Monitorul Prețurilor and picks the products that match the ingredient rules
    (`scripts/price-rules.mjs`, `scripts/price-rules-more.mjs`),
 2. asks for each store's reported price in 5 km circles around the chain's stores (`data/stores.json`),
