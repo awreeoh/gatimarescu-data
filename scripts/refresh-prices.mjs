@@ -21,6 +21,8 @@ const DISCOVER = process.env.DISCOVER === '1';
 const MINUTES = Number(process.env.MINUTES ?? 300);
 const PARALLEL = Number(process.env.PARALLEL ?? 3);
 const BATCH = 200;
+// Sparse chains (Profi) need far fewer calls with a wider circle: ANCHOR_M = circle that groups stores, BUFFER_M = search radius asked for.
+const ANCHOR_M = Number(process.env.ANCHOR_M ?? 4500), BUFFER_M = Number(process.env.BUFFER_M ?? 5000);
 // MODE=rules: only the ingredient file (offers-<chain>.json); MODE=brands: only the brand file (brands-<chain>.json); default: both.
 // The two are separate runs so the ingredient prices are published first and the heavier brand run can finish later.
 const MODE = process.env.MODE ?? 'all';
@@ -40,7 +42,7 @@ async function anchorsFor(chain) {
   const anchors = [];
   while (left.size) {
     const i = Math.min(...left);
-    const near = [...left].map((j) => [hav(pts[i], pts[j]), j]).filter(([d2]) => d2 <= 4500).sort((a, b) => a[0] - b[0]).slice(0, 45);
+    const near = [...left].map((j) => [hav(pts[i], pts[j]), j]).filter(([d2]) => d2 <= ANCHOR_M).sort((a, b) => a[0] - b[0]).slice(0, 45);
     for (const [, j] of near) left.delete(j);
     anchors.push({ lat: pts[i][0], lon: pts[i][1], n: near.length });
   }
@@ -57,6 +59,12 @@ let anchors = await anchorsFor(CHAIN);
 if (DISCOVER) {
   // The densest clusters only: enough to see every product the chain reports.
   anchors = anchors.sort((a, b) => b.n - a.n).slice(0, 4);
+} else {
+  // A chain read in slices ("1/4" = every 4th search circle, starting at the second): the other slices are read on other nights.
+  const m = /^(\d+)\/(\d+)$/.exec(process.env.SLICE ?? '');
+  if (m) anchors = anchors.filter((_, i) => i % Number(m[2]) === Number(m[1]));
+}
+if (DISCOVER) {
 } else if (known[CHAIN]?.length) {
   const set = new Set(known[CHAIN]);
   ids = ids.filter((id) => set.has(id));
@@ -81,7 +89,7 @@ let done = 0, failed = 0;
 async function worker() {
   while (jobs.length && Date.now() < deadline) {
     const { a, batch } = jobs.shift();
-    const url = `https://monitorulpreturilor.info/pmonsvc/Retail/GetStoresForProductsByLatLon?lat=${a.lat}&lon=${a.lon}&buffer=5000&csvprodids=${batch.join(',')}&csvnetworkids=${NET_ID[CHAIN]}&OrderBy=price`;
+    const url = `https://monitorulpreturilor.info/pmonsvc/Retail/GetStoresForProductsByLatLon?lat=${a.lat}&lon=${a.lon}&buffer=${BUFFER_M}&csvprodids=${batch.join(',')}&csvnetworkids=${NET_ID[CHAIN]}&OrderBy=price`;
     try {
       const xml = await getText(url, 4);
       for (const r of RULES_ON ? parseRows(xml, wanted) : []) {
@@ -177,6 +185,6 @@ if (BRANDS_ON) {
     source: 'Monitorul Prețurilor (monitorulpreturilor.info), Consiliul Concurenței. Prices as reported by each store, not medians. The brand is read from the product name.',
     complete: unfinished === 0, groups, brands: brandNames, names: names2, promos: promos2, dates: dates2, stores: stores2, products: products2, offers: encodeOffers(offers2),
   };
-  await writeFile(new URL(`brands-${CHAIN}.json`, OUT), JSON.stringify(outB));
+  await writeFile(new URL(`brands-${CHAIN}${process.env.SLICE ? `.part${process.env.SLICE.split('/')[0]}` : ''}.json`, OUT), JSON.stringify(outB));
   console.log(`${CHAIN} brands: ${products2.length} products, ${offers2.length} prices in ${stores2.length} stores`);
 }

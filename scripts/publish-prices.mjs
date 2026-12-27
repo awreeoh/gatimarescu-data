@@ -4,6 +4,7 @@
 // Usage: node scripts/publish-prices.mjs <new-dir> <site-dir>
 import { readFile, readdir, writeFile, copyFile, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { mergeBrandFiles } from './lib/brandmerge.mjs';
 
 // PART=rules (offers files) | brands (brand files and index) | unset (both). Each part keeps the other's entries of meta.json.
 const PART = process.env.PART ?? 'all';
@@ -33,8 +34,14 @@ for (const c of PART === 'brands' ? [] : CHAINS) {
 // Brand files (brands-<chain>.json) are kept the same way. Listed in meta.brands, which older apps ignore.
 if (PART !== 'rules') meta.brands = {};
 for (const c of PART === 'rules' ? [] : CHAINS) {
-  const fresh = await read(join(newDir, `brands-${c}.json`));
   const old = await read(join(siteDir, `brands-${c}.json`));
+  // A chain read in slices (brands-<chain>.part<k>.json): the slices' stores replace the same stores of the old file.
+  const partNames = (await readdir(newDir)).filter((f) => f.startsWith(`brands-${c}.part`));
+  if (partNames.length) {
+    const parts = (await Promise.all(partNames.map((f) => read(join(newDir, f))))).filter(Boolean);
+    if (parts.length === partNames.length) await writeFile(join(newDir, `brands-${c}.json`), JSON.stringify(mergeBrandFiles(old, parts)));
+  }
+  const fresh = await read(join(newDir, `brands-${c}.json`));
   const ok = fresh && fresh.complete && fresh.stores.length >= (old ? old.stores.length * 0.8 : 1);
   if (ok) await copyFile(join(newDir, `brands-${c}.json`), join(siteDir, `brands-${c}.json`));
   else console.warn(`${c} brands: ${fresh ? (fresh.complete ? 'far fewer stores' : 'incomplete') : 'missing'}, keeping ${old ? 'the old file' : 'nothing'}`);

@@ -15,6 +15,12 @@ on:
       minutes:
         description: Time budget per chain (minutes)
         default: '300'
+      only_brands:
+        description: 'Only the brands of this chain (e.g. profi), nothing else. Empty = the whole run.'
+        default: ''
+      profi_slices:
+        description: 'Profi is read in 4 slices, one a night. "all" = all 4 now (first time), a number 0-3 = that one, empty = tonight''s.'
+        default: ''
 
 permissions:
   contents: write
@@ -27,8 +33,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      brands: ${{ steps.p.outputs.brands }}
+    steps:
+      - id: p
+        env:
+          ONLY: ${{ inputs.only_brands }}
+          SLICES: ${{ inputs.profi_slices }}
+        run: |
+          # Profi has ~750 search circles (one small shop each), too many calls for one night: a quarter of them each night, so each
+          # store's brand prices are at most 4 days old. The other chains are read whole every night.
+          N=4
+          if [ -z "$SLICES" ]; then SLICES=$(( $(date -u +%j | sed 's/^0*//') % N )); fi
+          M='['
+          for c in lidl kaufland penny carrefour auchan mega; do
+            if [ -z "$ONLY" ] || [ "$ONLY" = "$c" ]; then M="$M{\"chain\":\"$c\",\"slice\":\"\",\"tag\":\"$c\"},"; fi
+          done
+          if [ -z "$ONLY" ] || [ "$ONLY" = profi ]; then
+            if [ "$SLICES" = all ]; then L="0 1 2 3"; else L="$SLICES"; fi
+            for k in $L; do M="$M{\"chain\":\"profi\",\"slice\":\"$k/$N\",\"tag\":\"profi-$k\"},"; done
+          fi
+          echo "brands=${M%,}]" >> "$GITHUB_OUTPUT"
+          echo "${M%,}]"
+
   rules:
-    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    if: (github.event_name == 'workflow_dispatch' && inputs.only_brands == '') || (github.event_name == 'schedule' && !github.event.repository.private)
     runs-on: ubuntu-latest
     timeout-minutes: 345
     strategy:
@@ -83,14 +114,14 @@ jobs:
         run: scripts/publish-data.sh "Prices $(date -u +%F)" node scripts/publish-prices.mjs new site
 
   brands:
-    needs: publish-rules
-    if: ${{ !cancelled() && needs.publish-rules.result != 'skipped' }}
+    needs: [plan, publish-rules]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.publish-rules.result != 'skipped' || inputs.only_brands != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:
-        chain: [lidl, kaufland, penny, carrefour, auchan, mega, profi]
+        include: ${{ fromJSON(needs.plan.outputs.brands) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -107,6 +138,7 @@ jobs:
           NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/scripts/certs/sectigo-dv-r36.pem
           NODE_OPTIONS: --max-old-space-size=8192
           CHAIN: ${{ matrix.chain }}
+          SLICE: ${{ matrix.slice }}
           MODE: brands
           OUT: dist
           PARALLEL: '5'
@@ -116,8 +148,8 @@ jobs:
           node scripts/refresh-prices.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: brands-${{ matrix.chain }}
-          path: dist/brands-${{ matrix.chain }}.json
+          name: brands-${{ matrix.tag }}
+          path: dist/brands-${{ matrix.chain }}*.json
           if-no-files-found: error
           retention-days: 2
 
