@@ -1,0 +1,116 @@
+{
+ "updatedAt": "2027-01-02T06:53:58.900Z",
+ "chains": {
+  "lidl": {
+   "generatedAt": "2027-01-02T02:20:13.628Z",
+   "stores": 410,
+   "from": "2027-01-01",
+   "to": "2027-01-01"
+  },
+  "kaufland": {
+   "generatedAt": "2027-01-02T02:23:31.974Z",
+   "stores": 205,
+   "from": "2027-01-01",
+   "to": "2027-01-01"
+  },
+  "penny": {
+   "generatedAt": "2027-01-02T02:23:24.885Z",
+   "stores": 481,
+   "from": "2027-01-01",
+   "to": "2027-01-01"
+  },
+  "carrefour": {
+   "generatedAt": "2027-01-02T02:25:28.601Z",
+   "stores": 377,
+   "from": "2027-01-01",
+   "to": "2027-01-01"
+  },
+  "auchan": {
+   "generatedAt": "2027-01-02T02:18:00.314Z",
+   "stores": 50,
+   "from": "2027-01-01",
+   "to": "2027-01-01"
+  },
+  "mega": {
+   "generatedAt": "2027-01-02T02:26:22.106Z",
+   "stores": 698,
+   "from": "2027-01-01",
+   "to": "2027-01-01"
+  },
+  "profi": {
+   "generatedAt": "2027-01-02T02:46:28.457Z",
+   "stores": 1616,
+   "from": "2027-01-01",
+   "to": "2027-01-01"
+  }
+ },
+ "brands": {
+  "lidl": {
+   "generatedAt": "2027-01-02T03:42:46.718Z",
+   "stores": 410,
+   "products": 2038,
+   "from": "2027-01-01",
+   "to": "2027-01-01"
+  },
+  "kaufland": {
+   "generatedAt": "2027-01-02T05:38:21.148Z",
+   "stores": 205,
+   "products": 11491,
+   "from": "2027-01-01",
+   "to": "2027-01-01"
+  },
+  "penny": {
+   "generatedAt": "2027-01-02T04:38:13.907Z",
+   "stores": 481,
+   "products": 1142,
+   "from": "2027-01-01",
+   "to": "2027-01-01"
+  },
+  "carrefour": {
+   "generatedAt": "2027-01-02T05:34:37.956Z",
+   "stores": 377,
+   "products": 10743,
+   "from": "2027-01-01",
+   "to": "2027-01-01"
+  },
+  "auchan": {
+   "generatedAt": "2027-01-02T03:15:22.937Z",
+   "stores": 50,
+   "products": 10427,
+   "from": "2027-01-01",
+   "to": "2027-01-01"
+  },
+  "mega": {
+   "generatedAt": "2027-01-02T06:19:32.878Z",
+   "stores": 816,
+   "products": 8369,
+   "from": "2027-01-01",
+   "to": "2027-01-01"
+  },
+  "profi": {
+   "generatedAt": "2027-01-02T06:54:04.758Z",
+   "stores": 1617,
+   "products": 12227,
+   "from": "2026-12-27",
+   "to": "2027-01-01"
+  }
+ },
+ "brandIndex": {
+  "generatedAt": "2027-01-02T06:54:31.168Z",
+  "products": 55321,
+  "chains": [
+   "lidl",
+   "kaufland",
+   "penny",
+   "carrefour",
+   "auchan",
+   "mega",
+   "profi"
+  ]
+ },
+ "files": {
+  "stores.json": "f2c38d36fbe36379",
+  "recipes/recipes-public-domain.json": "6e53a00f0dc32e73",
+  "recipes/recipes-wikibooks.json": "fc37e3853a8c2fb5"
+ }
+}
